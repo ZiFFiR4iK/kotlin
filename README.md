@@ -36,7 +36,8 @@ python -m app.core.data_loader  # тестовые данные (опциона�
 uvicorn app.main:app --reload
 ```
 
-Приложение: http://localhost:8000, документация API: http://localhost:8000/docs.
+Приложение: http://localhost:8000 (корень перенаправляет на документацию),
+документация API: http://localhost:8000/docs.
 
 ## Прогресс по практикам
 
