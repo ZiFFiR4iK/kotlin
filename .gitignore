@@ -1,0 +1,25 @@
+# Виртуальное окружение
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Переменные окружения (секреты не коммитим)
+.env
+
+# Тесты и инструменты
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+
+# Учебные материалы и личные заметки (не часть проекта)
+*.pdf
+Пример отчета по практикам.docx
+EXPLANATION.md
+docs_screen.png
