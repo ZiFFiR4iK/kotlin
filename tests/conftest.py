@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.database import Base, get_db
 from app.core.security import hash_password
 from app.main import app
-from app.models import Author, Category, User
+from app.models import Author, Category, User, UserRole
 from app.repositories import AuthorRepository, CategoryRepository, UserRepository
 
 TEST_DB_NAME = "library_db_test"
@@ -33,6 +33,9 @@ def test_engine():
     admin_engine.dispose()
 
     engine = create_engine(f"{base_url}/{TEST_DB_NAME}")
+    # Тестовая БД одноразовая: пересоздаём схему, чтобы она всегда
+    # соответствовала текущим моделям (create_all не меняет старые таблицы).
+    Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
@@ -70,8 +73,43 @@ def test_user(db_session) -> User:
             password=hash_password("password123"),
             first_name="Тест",
             last_name="Пользователь",
+            role=UserRole.ADMIN,
         )
     )
+
+
+@pytest.fixture()
+def librarian_user(db_session) -> User:
+    return UserRepository(db_session).save(
+        User(
+            email="librarian@library.com",
+            password=hash_password("password123"),
+            first_name="Библиотекарь",
+            last_name="Тестовый",
+            role=UserRole.LIBRARIAN,
+        )
+    )
+
+
+@pytest.fixture()
+def reader_user(db_session) -> User:
+    return UserRepository(db_session).save(
+        User(
+            email="reader@library.com",
+            password=hash_password("password123"),
+            first_name="Читатель",
+            last_name="Тестовый",
+            role=UserRole.READER,
+        )
+    )
+
+
+def login_headers(client, email: str) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login", json={"email": email, "password": "password123"}
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['accessToken']}"}
 
 
 @pytest.fixture()

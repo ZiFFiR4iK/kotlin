@@ -1,10 +1,11 @@
 """DTO книги (аналог BookDTO.java и CreateBookDTO.java)."""
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import Field
 
 from app.models.book import Book
+from app.models.loan import LoanStatus
 from app.schemas.base import CamelModel
 
 
@@ -18,9 +19,13 @@ class BookDTO(CamelModel):
     author_name: str | None
     category_id: int | None
     category_name: str | None
+    active_loans: int
+    has_overdue: bool
 
     @classmethod
     def from_entity(cls, book: Book) -> "BookDTO":
+        active = [loan for loan in book.loans if loan.status is LoanStatus.ACTIVE]
+        now = datetime.now()
         return cls(
             id=book.id,
             title=book.title,
@@ -35,6 +40,8 @@ class BookDTO(CamelModel):
             ),
             category_id=book.category.id if book.category else None,
             category_name=book.category.name if book.category else None,
+            active_loans=len(active),
+            has_overdue=any(loan.due_date < now for loan in active),
         )
 
 

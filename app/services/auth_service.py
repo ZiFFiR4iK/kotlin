@@ -1,9 +1,9 @@
 """Сервис аутентификации (аналог CustomUserDetailsService + AuthenticationManager)."""
 
-from app.core.security import create_access_token, verify_password
-from app.models.user import User
+from app.core.security import create_access_token, hash_password, verify_password
+from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth import LoginRequest, LoginResponse
+from app.schemas.auth import LoginRequest, LoginResponse, RegisterRequest
 
 
 class AuthService:
@@ -19,6 +19,28 @@ class AuthService:
             access_token=create_access_token(user.email),
             user_id=user.id,
             email=user.email,
+            role=user.role,
+        )
+
+    def register(self, data: RegisterRequest) -> LoginResponse:
+        """Самостоятельная регистрация: всегда роль READER, сразу вход."""
+        if self.user_repository.exists_by_email(data.email):
+            raise ValueError(f"Пользователь с email '{data.email}' уже существует")
+        user = self.user_repository.save(
+            User(
+                email=data.email,
+                password=hash_password(data.password),
+                first_name=data.first_name,
+                last_name=data.last_name,
+                role=UserRole.READER,
+            )
+        )
+        return LoginResponse(
+            message="Регистрация успешна",
+            access_token=create_access_token(user.email),
+            user_id=user.id,
+            email=user.email,
+            role=user.role,
         )
 
     def get_user_by_email(self, email: str) -> User | None:

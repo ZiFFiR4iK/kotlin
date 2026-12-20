@@ -2,11 +2,13 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.api.deps import get_category_service
+from app.api.deps import get_category_service, require_roles
+from app.models.user import UserRole
 from app.schemas.category import CategoryDTO, CreateCategoryDTO
 from app.services.category_service import CategoryService
 
 router = APIRouter(prefix="/api/categories", tags=["categories"])
+admin_only = Depends(require_roles(UserRole.ADMIN))
 
 
 @router.get("", response_model=list[CategoryDTO])
@@ -36,7 +38,12 @@ def get_category_by_id(
     return CategoryDTO.model_validate(category)
 
 
-@router.post("", response_model=CategoryDTO, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=CategoryDTO,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[admin_only],
+)
 def create_category(
     data: CreateCategoryDTO, service: CategoryService = Depends(get_category_service)
 ) -> CategoryDTO:
@@ -46,7 +53,7 @@ def create_category(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
 
-@router.put("/{category_id}", response_model=CategoryDTO)
+@router.put("/{category_id}", response_model=CategoryDTO, dependencies=[admin_only])
 def update_category(
     category_id: int,
     data: CreateCategoryDTO,
@@ -58,7 +65,11 @@ def update_category(
     return CategoryDTO.model_validate(category)
 
 
-@router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{category_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[admin_only],
+)
 def delete_category(
     category_id: int, service: CategoryService = Depends(get_category_service)
 ) -> None:

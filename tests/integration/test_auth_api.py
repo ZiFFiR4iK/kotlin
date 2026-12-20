@@ -52,3 +52,54 @@ def test_logout(client, auth_headers):
     response = client.post("/api/auth/logout", headers=auth_headers)
 
     assert response.status_code == 200
+
+
+def test_register_creates_reader_and_logs_in(client):
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "newreader@library.com",
+            "password": "password123",
+            "firstName": "Новый",
+            "lastName": "Читатель",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["role"] == "READER"
+    assert body["accessToken"]
+
+    me = client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {body['accessToken']}"}
+    )
+    assert me.status_code == 200
+    assert me.json()["email"] == "newreader@library.com"
+
+
+def test_register_duplicate_email(client, test_user):
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "test@library.com",
+            "password": "password123",
+            "firstName": "Дубль",
+            "lastName": "Пользователя",
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_register_short_password(client):
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "short@library.com",
+            "password": "123",
+            "firstName": "Короткий",
+            "lastName": "Пароль",
+        },
+    )
+
+    assert response.status_code == 422

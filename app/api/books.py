@@ -2,11 +2,13 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.api.deps import get_book_service
+from app.api.deps import get_book_service, require_roles
+from app.models.user import UserRole
 from app.schemas.book import BookDTO, CreateBookDTO
 from app.services.impl.book_service_impl import BookServiceImpl
 
 router = APIRouter(prefix="/api/books", tags=["books"])
+admin_only = Depends(require_roles(UserRole.ADMIN))
 
 
 @router.get("", response_model=list[BookDTO])
@@ -39,7 +41,12 @@ def get_book_by_id(
     return BookDTO.from_entity(book)
 
 
-@router.post("", response_model=BookDTO, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=BookDTO,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[admin_only],
+)
 def create_book(
     data: CreateBookDTO, service: BookServiceImpl = Depends(get_book_service)
 ) -> BookDTO:
@@ -49,7 +56,7 @@ def create_book(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
 
-@router.put("/{book_id}", response_model=BookDTO)
+@router.put("/{book_id}", response_model=BookDTO, dependencies=[admin_only])
 def update_book(
     book_id: int,
     data: CreateBookDTO,
@@ -64,7 +71,9 @@ def update_book(
     return BookDTO.from_entity(book)
 
 
-@router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{book_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[admin_only]
+)
 def delete_book(
     book_id: int, service: BookServiceImpl = Depends(get_book_service)
 ) -> None:

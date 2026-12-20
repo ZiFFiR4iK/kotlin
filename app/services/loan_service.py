@@ -31,6 +31,9 @@ class LoanService:
     def find_by_user_id(self, user_id: int) -> list[Loan]:
         return self.loan_repository.find_by_user_id(user_id)
 
+    def find_by_book_id(self, book_id: int) -> list[Loan]:
+        return self.loan_repository.find_by_book_id(book_id)
+
     def find_overdue_loans(self) -> list[Loan]:
         return self.loan_repository.find_overdue_loans(datetime.now())
 

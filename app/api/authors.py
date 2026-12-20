@@ -2,11 +2,13 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.api.deps import get_author_service
+from app.api.deps import get_author_service, require_roles
+from app.models.user import UserRole
 from app.schemas.author import AuthorDTO, CreateAuthorDTO
 from app.services.author_service import AuthorService
 
 router = APIRouter(prefix="/api/authors", tags=["authors"])
+admin_only = Depends(require_roles(UserRole.ADMIN))
 
 
 @router.get("", response_model=list[AuthorDTO])
@@ -32,14 +34,19 @@ def get_author_by_id(
     return AuthorDTO.model_validate(author)
 
 
-@router.post("", response_model=AuthorDTO, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=AuthorDTO,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[admin_only],
+)
 def create_author(
     data: CreateAuthorDTO, service: AuthorService = Depends(get_author_service)
 ) -> AuthorDTO:
     return AuthorDTO.model_validate(service.create(data))
 
 
-@router.put("/{author_id}", response_model=AuthorDTO)
+@router.put("/{author_id}", response_model=AuthorDTO, dependencies=[admin_only])
 def update_author(
     author_id: int,
     data: CreateAuthorDTO,
@@ -51,7 +58,9 @@ def update_author(
     return AuthorDTO.model_validate(author)
 
 
-@router.delete("/{author_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{author_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[admin_only]
+)
 def delete_author(
     author_id: int, service: AuthorService = Depends(get_author_service)
 ) -> None:

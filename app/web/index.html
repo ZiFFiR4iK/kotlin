@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Библиотека — вход</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+  <div class="login-card">
+    <div class="login-logo">📚</div>
+    <h1>Библиотека</h1>
+    <p class="muted">Система управления библиотекой</p>
+
+    <form id="login-form">
+      <label>Email
+        <input type="email" id="email" required autocomplete="username"
+               placeholder="admin@library.com">
+      </label>
+      <label>Пароль
+        <input type="password" id="password" required autocomplete="current-password"
+               placeholder="••••••••">
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Войти</button>
+      <p class="switch">Нет аккаунта? <a href="#" id="show-register">Зарегистрироваться</a></p>
+    </form>
+
+    <form id="register-form" class="hidden">
+      <label>Имя
+        <input type="text" id="reg-first" required placeholder="Иван">
+      </label>
+      <label>Фамилия
+        <input type="text" id="reg-last" required placeholder="Иванов">
+      </label>
+      <label>Email
+        <input type="email" id="reg-email" required autocomplete="username"
+               placeholder="ivan@example.com">
+      </label>
+      <label>Пароль (не менее 6 символов)
+        <input type="password" id="reg-password" required minlength="6"
+               autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Создать аккаунт читателя</button>
+      <p class="switch">Уже есть аккаунт? <a href="#" id="show-login">Войти</a></p>
+    </form>
+
+    <p id="login-error" class="error hidden"></p>
+  </div>
+  <script>
+    if (localStorage.getItem("token")) location.href = "app.html";
+
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const err = document.getElementById("login-error");
+
+    const showError = (msg) => { err.textContent = msg; err.classList.remove("hidden"); };
+    const switchTo = (form) => {
+      err.classList.add("hidden");
+      loginForm.classList.toggle("hidden", form !== "login");
+      registerForm.classList.toggle("hidden", form !== "register");
+    };
+    document.getElementById("show-register").addEventListener("click", (e) => {
+      e.preventDefault(); switchTo("register");
+    });
+    document.getElementById("show-login").addEventListener("click", (e) => {
+      e.preventDefault(); switchTo("login");
+    });
+
+    async function submitAuth(url, payload) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const detail = typeof body.detail === "string"
+          ? body.detail
+          : "Проверьте правильность заполнения полей";
+        throw new Error(detail);
+      }
+      localStorage.setItem("token", body.accessToken);
+      location.href = "app.html";
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await submitAuth("/api/auth/login", {
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        });
+      } catch (ex) { showError(ex.message); }
+    });
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await submitAuth("/api/auth/register", {
+          firstName: document.getElementById("reg-first").value,
+          lastName: document.getElementById("reg-last").value,
+          email: document.getElementById("reg-email").value,
+          password: document.getElementById("reg-password").value,
+        });
+      } catch (ex) { showError(ex.message); }
+    });
+  </script>
+</body>
+</html>

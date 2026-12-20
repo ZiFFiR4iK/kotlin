@@ -7,7 +7,7 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.user import User
 from app.repositories import UserRepository
-from app.schemas.auth import LoginRequest, LoginResponse
+from app.schemas.auth import LoginRequest, LoginResponse, RegisterRequest
 from app.schemas.user import UserDTO
 from app.services.auth_service import AuthService
 
@@ -24,6 +24,16 @@ def login(
 ) -> LoginResponse:
     try:
         return service.login(data)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+
+
+@router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
+def register(
+    data: RegisterRequest, service: AuthService = Depends(get_auth_service)
+) -> LoginResponse:
+    try:
+        return service.register(data)
     except ValueError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 

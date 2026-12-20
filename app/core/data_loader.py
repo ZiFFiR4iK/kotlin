@@ -8,7 +8,7 @@ from datetime import date
 
 from app.core.database import SessionLocal
 from app.core.security import hash_password
-from app.models import Author, Book, Category, User
+from app.models import Author, Book, Category, User, UserRole
 from app.repositories import (
     AuthorRepository,
     BookRepository,
@@ -90,6 +90,7 @@ def load_data() -> None:
                 password=hash_password("admin123"),
                 first_name="Администратор",
                 last_name="Системы",
+                role=UserRole.ADMIN,
             )
         )
         users.save(
@@ -98,6 +99,16 @@ def load_data() -> None:
                 password=hash_password("librarian123"),
                 first_name="Библиотекарь",
                 last_name="Главный",
+                role=UserRole.LIBRARIAN,
+            )
+        )
+        users.save(
+            User(
+                email="reader@library.com",
+                password=hash_password("reader123"),
+                first_name="Читатель",
+                last_name="Первый",
+                role=UserRole.READER,
             )
         )
 

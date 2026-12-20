@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Библиотека</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📚 Библиотека</div>
+    <div class="userbox">
+      <span id="user-name"></span>
+      <span id="user-role" class="badge"></span>
+      <button id="logout" class="btn btn-ghost">Выйти</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="nav" class="sidebar"></nav>
+    <main id="view" class="content"></main>
+  </div>
+  <div id="modal-root" class="modal-root hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button class="btn btn-ghost" id="modal-close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
