@@ -23,19 +23,36 @@ class LoanService:
         self.user_repository = user_repository
 
     def find_all(self) -> list[Loan]:
-        return self.loan_repository.find_all()
+        return [self._refresh_status(loan) for loan in self.loan_repository.find_all()]
 
     def find_by_id(self, loan_id: int) -> Loan | None:
-        return self.loan_repository.find_by_id(loan_id)
+        loan = self.loan_repository.find_by_id(loan_id)
+        return self._refresh_status(loan) if loan is not None else None
 
     def find_by_user_id(self, user_id: int) -> list[Loan]:
-        return self.loan_repository.find_by_user_id(user_id)
+        return [
+            self._refresh_status(loan)
+            for loan in self.loan_repository.find_by_user_id(user_id)
+        ]
 
     def find_by_book_id(self, book_id: int) -> list[Loan]:
-        return self.loan_repository.find_by_book_id(book_id)
+        return [
+            self._refresh_status(loan)
+            for loan in self.loan_repository.find_by_book_id(book_id)
+        ]
 
     def find_overdue_loans(self) -> list[Loan]:
-        return self.loan_repository.find_overdue_loans(datetime.now())
+        return [
+            self._refresh_status(loan)
+            for loan in self.loan_repository.find_overdue_loans(datetime.now())
+        ]
+
+    def _refresh_status(self, loan: Loan) -> Loan:
+        """ACTIVE-выдача с истёкшим сроком переходит в OVERDUE при обращении."""
+        if loan.status is LoanStatus.ACTIVE and loan.due_date < datetime.now():
+            loan.status = LoanStatus.OVERDUE
+            return self.loan_repository.save(loan)
+        return loan
 
     def issue_loan(self, data: CreateLoanDTO) -> Loan:
         book = self.book_repository.find_by_id(data.book_id)
@@ -61,7 +78,7 @@ class LoanService:
         loan = self.loan_repository.find_by_id(loan_id)
         if loan is None:
             raise ValueError("Выдача не найдена")
-        if loan.status is not LoanStatus.ACTIVE:
+        if loan.status is LoanStatus.RETURNED:
             raise ValueError("Книга уже возвращена")
 
         loan.return_date = datetime.now()

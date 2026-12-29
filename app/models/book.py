@@ -23,11 +23,11 @@ class Book(Base):
     publication_date: Mapped[date | None]
     available_copies: Mapped[int] = mapped_column(default=0)
 
-    author_id: Mapped[int | None] = mapped_column(ForeignKey("authors.id"))
-    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
+    author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
 
-    author: Mapped["Author | None"] = relationship(back_populates="books")
-    category: Mapped["Category | None"] = relationship(back_populates="books")
+    author: Mapped["Author"] = relationship(back_populates="books")
+    category: Mapped["Category"] = relationship(back_populates="books")
     loans: Mapped[list["Loan"]] = relationship(back_populates="book")
 
     def __repr__(self) -> str:

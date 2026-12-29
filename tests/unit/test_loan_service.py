@@ -89,6 +89,60 @@ def test_return_loan_increments_copies(service, loan_repository, book, user):
     assert book.available_copies == 3
 
 
+def test_find_by_id_marks_overdue(service, loan_repository, book, user):
+    loan = Loan(
+        id=1,
+        book=book,
+        user=user,
+        loan_date=datetime.now() - timedelta(days=20),
+        due_date=datetime.now() - timedelta(days=6),
+        status=LoanStatus.ACTIVE,
+    )
+    loan_repository.find_by_id.return_value = loan
+    loan_repository.save.side_effect = lambda value: value
+
+    result = service.find_by_id(1)
+
+    assert result.status is LoanStatus.OVERDUE
+    loan_repository.save.assert_called_once_with(loan)
+
+
+def test_find_by_id_keeps_active_when_not_due(service, loan_repository, book, user):
+    loan = Loan(
+        id=1,
+        book=book,
+        user=user,
+        loan_date=datetime.now(),
+        due_date=datetime.now() + timedelta(days=14),
+        status=LoanStatus.ACTIVE,
+    )
+    loan_repository.find_by_id.return_value = loan
+
+    result = service.find_by_id(1)
+
+    assert result.status is LoanStatus.ACTIVE
+    loan_repository.save.assert_not_called()
+
+
+def test_return_overdue_loan(service, loan_repository, book, user):
+    loan = Loan(
+        id=1,
+        book=book,
+        user=user,
+        loan_date=datetime.now() - timedelta(days=20),
+        due_date=datetime.now() - timedelta(days=6),
+        status=LoanStatus.OVERDUE,
+    )
+    loan_repository.find_by_id.return_value = loan
+    loan_repository.save.side_effect = lambda value: value
+
+    result = service.return_loan(1)
+
+    assert result.status is LoanStatus.RETURNED
+    assert result.return_date is not None
+    assert book.available_copies == 3
+
+
 def test_return_loan_twice_raises(service, loan_repository, book, user):
     loan = Loan(
         id=1,

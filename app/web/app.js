@@ -37,7 +37,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
 const fmtDate = (s) => s ? new Date(s).toLocaleDateString("ru-RU") : "—";
 const fmtDateTime = (s) => s ? new Date(s).toLocaleString("ru-RU",
   { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
-const isOverdue = (loan) => loan.status === "ACTIVE" && new Date(loan.dueDate) < new Date();
+const isOverdue = (loan) => loan.status === "OVERDUE"
+  || (loan.status === "ACTIVE" && new Date(loan.dueDate) < new Date());
 
 function bookBadge(b) {
   if (b.hasOverdue) return '<span class="badge badge-red">Просрочка</span>';
@@ -162,7 +163,7 @@ async function openBook(bookId) {
   let loansHtml = "";
   if (staff) {
     const loans = (await api(`/api/loans/book/${bookId}`))
-      .filter((l) => l.status === "ACTIVE");
+      .filter((l) => l.status !== "RETURNED");
     loansHtml = `
       <h3 style="margin:14px 0 8px">Активные выдачи</h3>
       ${loans.length ? `<table><thead><tr><th>Читатель</th><th>Выдана</th><th>Вернуть до</th><th></th><th></th></tr></thead>
@@ -256,7 +257,7 @@ async function renderLoans() {
   const draw = async () => {
     const only = document.getElementById("only-overdue").checked;
     const loans = await api(only ? "/api/loans/overdue" : "/api/loans");
-    const active = loans.filter((l) => l.status === "ACTIVE");
+    const active = loans.filter((l) => l.status !== "RETURNED");
     document.getElementById("loan-rows").innerHTML = active.length
       ? active.map((l) => `
         <tr><td>${esc(l.bookTitle)}</td><td>${esc(l.userName)}</td>
@@ -305,7 +306,7 @@ async function openReader(userId) {
     api(`/api/users/${userId}`),
     api(`/api/loans/user/${userId}`),
   ]);
-  const active = loans.filter((l) => l.status === "ACTIVE");
+  const active = loans.filter((l) => l.status !== "RETURNED");
   showModal(`${esc(user.firstName)} ${esc(user.lastName)}`, `
     <dl class="detail-list">
       <dt>Email</dt><dd>${esc(user.email)}</dd>

@@ -15,16 +15,20 @@ class BookDTO(CamelModel):
     isbn: str
     publication_date: date | None
     available_copies: int
-    author_id: int | None
-    author_name: str | None
-    category_id: int | None
-    category_name: str | None
+    author_id: int
+    author_name: str
+    category_id: int
+    category_name: str
     active_loans: int
     has_overdue: bool
 
     @classmethod
     def from_entity(cls, book: Book) -> "BookDTO":
-        active = [loan for loan in book.loans if loan.status is LoanStatus.ACTIVE]
+        active = [
+            loan
+            for loan in book.loans
+            if loan.status in (LoanStatus.ACTIVE, LoanStatus.OVERDUE)
+        ]
         now = datetime.now()
         return cls(
             id=book.id,
@@ -32,16 +36,15 @@ class BookDTO(CamelModel):
             isbn=book.isbn,
             publication_date=book.publication_date,
             available_copies=book.available_copies,
-            author_id=book.author.id if book.author else None,
-            author_name=(
-                f"{book.author.first_name} {book.author.last_name}"
-                if book.author
-                else None
-            ),
-            category_id=book.category.id if book.category else None,
-            category_name=book.category.name if book.category else None,
+            author_id=book.author.id,
+            author_name=f"{book.author.first_name} {book.author.last_name}",
+            category_id=book.category.id,
+            category_name=book.category.name,
             active_loans=len(active),
-            has_overdue=any(loan.due_date < now for loan in active),
+            has_overdue=any(
+                loan.status is LoanStatus.OVERDUE or loan.due_date < now
+                for loan in active
+            ),
         )
 
 

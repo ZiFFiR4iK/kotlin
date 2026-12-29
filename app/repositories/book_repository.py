@@ -47,7 +47,10 @@ class BookRepository(BaseRepository[Book]):
         stmt = (
             select(Book)
             .join(Book.loans)
-            .where(Loan.due_date < datetime.now(), Loan.status == LoanStatus.ACTIVE)
+            .where(
+                Loan.due_date < datetime.now(),
+                Loan.status.in_([LoanStatus.ACTIVE, LoanStatus.OVERDUE]),
+            )
             .distinct()
         )
         return list(self.session.scalars(stmt))

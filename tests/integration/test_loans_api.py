@@ -1,5 +1,7 @@
 """Интеграционные тесты выдачи и возврата книг через API."""
 
+from datetime import datetime, timedelta
+
 import pytest
 
 from app.models import Book
@@ -66,3 +68,31 @@ def test_overdue_loans_empty(client, auth_headers):
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_overdue_status_transition_and_return(client, auth_headers, book, test_user):
+    past_due = (datetime.now() - timedelta(days=3)).isoformat()
+    response = client.post(
+        "/api/loans",
+        json={"bookId": book.id, "userId": test_user.id, "dueDate": past_due},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    loan_id = response.json()["id"]
+
+    # При обращении к выдаче ACTIVE с истёкшим сроком переходит в OVERDUE
+    response = client.get(f"/api/loans/{loan_id}", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json()["status"] == "OVERDUE"
+
+    response = client.get("/api/loans/overdue", headers=auth_headers)
+    assert response.status_code == 200
+    assert [loan["id"] for loan in response.json()] == [loan_id]
+
+    assert client.get(f"/api/books/{book.id}", headers=auth_headers).json()["hasOverdue"] is True
+
+    # Просроченную книгу можно вернуть
+    response = client.post(f"/api/loans/{loan_id}/return", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json()["status"] == "RETURNED"
+    assert client.get(f"/api/books/{book.id}", headers=auth_headers).json()["availableCopies"] == 1

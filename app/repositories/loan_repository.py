@@ -25,7 +25,8 @@ class LoanRepository(BaseRepository[Loan]):
 
     def find_overdue_loans(self, current_date: datetime) -> list[Loan]:
         stmt = select(Loan).where(
-            Loan.due_date < current_date, Loan.status == LoanStatus.ACTIVE
+            Loan.due_date < current_date,
+            Loan.status.in_([LoanStatus.ACTIVE, LoanStatus.OVERDUE]),
         )
         return list(self.session.scalars(stmt))
 
